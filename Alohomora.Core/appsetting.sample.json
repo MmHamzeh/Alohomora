@@ -1,0 +1,19 @@
+{
+  "Alohomora": {
+    "Jwt": {
+      "SecretKey": "YOUR-SECRET-KEY-MIN-32-CHARS-HERE",
+      "Issuer": "https://your-app.com",
+      "Audience": "https://your-app.com",
+      "AccessTokenLifetimeMinutes": 15,
+      "RefreshTokenLifetimeDays": 7
+    },
+    "PasswordHasher": {
+      "IterationCount": 100000
+    },
+    "Otp": {
+      "LengthDigits": 6,
+      "ExpiryMinutes": 5,
+      "MaxAttempts": 3
+    }
+  }
+}

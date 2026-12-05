@@ -1,0 +1,9 @@
+{
+  "Alohomora": {
+    "Sql": {
+      "ConnectionString": "Server=localhost;Database=AlohomoraDb;User Id=sa;Password=YOUR_PASSWORD;TrustServerCertificate=True",
+      "EnableAutoMigration": false,
+      "CommandTimeoutSeconds": 30
+    }
+  }
+}

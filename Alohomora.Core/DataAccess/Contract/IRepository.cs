@@ -15,10 +15,12 @@ public interface IBaseDataRepository<TModel, TKey> : IRepository where TModel : 
     Task<List<TModel>> GetAll(CancellationToken ct);
 }
 
-public interface IFileDataRepository<TModel> : IRepository where TModel : IDbFile, new()
+public interface IFileDataRepository<TModel> : IAddableRepository, IDeleteableRepository, ISelectableRepository, IRepository where TModel : IDbFile, new()
 {
     Task<TModel?> GetById(long id, bool enableTracking, CancellationToken ct);
     Task<TModel?> GetByGuid(Guid id, bool enableTracking, CancellationToken ct);
+    Task<long?> GetIdByGuid(Guid guid, CancellationToken ct);
+
     Task<string> GetFileAddress(long id, CancellationToken ct);
     Task<string> GetFileAddress(Guid guid, CancellationToken ct);
 
@@ -31,7 +33,7 @@ public interface IFileDataRepository<TModel> : IRepository where TModel : IDbFil
 
 }
 
-public interface ICrudRepository<TModel> : IRepository where TModel : class, IDbTable<long>, new()
+public interface ICrudRepository<TModel> : IAddableRepository, IDeleteableRepository, ISelectableRepository, IRepository where TModel : class, IDbTable<long>, new()
 {
     Task<TModel?> GetById(long id, bool enableTracking, CancellationToken ct);
     Task<TModel?> GetByGuid(Guid guid, bool enableTracking, CancellationToken ct);
@@ -42,4 +44,23 @@ public interface ICrudRepository<TModel> : IRepository where TModel : class, IDb
     void Delete(TModel entity);
     void DeleteById(long id);
     Task DeleteByGuid(Guid guid);
+}
+
+internal interface IAddableRepository<TModel> : IRepository where TModel : IDbTable<TKey>, new()
+{
+    Task<TModel> Insert(TModel entity);
+}
+
+internal interface IDeleteableRepository<TModel> : IRepository where TModel : IDbTable<TKey>, new()
+{
+    void Delete(TModel entity);
+    void DeleteById(long id);
+    Task DeleteByGuid(Guid guid);
+}
+
+internal interface ISelectableRepository<TModel> : IRepository where TModel : IDbTable<TKey>, new()
+{
+    Task<TModel?> GetById(long id, bool enableTracking, CancellationToken ct);
+    Task<TModel?> GetByGuid(Guid guid, bool enableTracking, CancellationToken ct);
+    Task<long?> GetIdByGuid(Guid guid, CancellationToken ct);
 }

@@ -1,3 +1,4 @@
+namespace Alohomora.Core.Domain.Enums;
 
 public enum LoginVerifierMethodEnm
 {

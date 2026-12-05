@@ -12,7 +12,7 @@ public interface IUnitOfWork
     IUserRepository UserRepository { get; }
     IRoleRepository RoleRepository { get; }
     IUserRoleRepository UserRoleRepository { get; }
-
+    IRevokedTokenRepository RevokedTokenRepository { get; }
 
 
     #endregion

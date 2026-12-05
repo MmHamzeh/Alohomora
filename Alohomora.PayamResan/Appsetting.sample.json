@@ -1,0 +1,9 @@
+{
+  "Alohomora": {
+    "PayamResan": {
+      "ApiKey": "YOUR-PAYAMRESAN-API-KEY",
+      "SenderNumber": "3000XXXXX",
+      "OtpTemplateId": "YOUR-TEMPLATE-ID"
+    }
+  }
+}
