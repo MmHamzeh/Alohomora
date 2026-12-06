@@ -40,6 +40,7 @@ internal abstract class DatabaseContextHelper
         ConfigureEntity_User(modelBuilder);
         ConfigureEntity_UserRole(modelBuilder);
         ConfigureEntity_UserStatus(modelBuilder);
+        ConfigureEntity_RevokedToken(modelBuilder);
     }
 
 
@@ -419,7 +420,26 @@ internal abstract class DatabaseContextHelper
 
     }
 
+    private static void ConfigureEntity_RevokedToken(ModelBuilder modelBuilder)
+    {
+        #region Properties
 
+        //modelBuilder.Entity<Apartment>().Property(p => p.PostalCode)
+        //    .HasMaxLength(10)
+        //    .IsUnicode(false)
+        //    .IsFixedLength()
+        //    .HasComment("کد پستی");
+
+        #endregion
+
+        #region Index
+
+        modelBuilder.Entity<RevokedToken>().HasIndex(e => e.Guid).IsUnique();
+        modelBuilder.Entity<RevokedToken>().HasIndex(e => e.Jti).IsUnique();
+        modelBuilder.Entity<RevokedToken>().HasIndex(e => e.ExpiresAt);
+
+        #endregion
+    }
 
     [Obsolete(message: "", error: true)]
     private static void ConfigureEntity_Template(ModelBuilder modelBuilder)

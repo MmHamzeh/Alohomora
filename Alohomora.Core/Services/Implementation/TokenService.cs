@@ -72,4 +72,50 @@ public class TokenService : ITokenService
 
         return await GenerateTokensAsync(user, oldRefreshToken.RememberMe);
     }
+
+    public async Task<TokenPair> RotateAsync(string rawRefreshToken, CancellationToken ct = default)
+    {
+        var existing = await _refreshTokenRepository.FindByValueAsync(rawRefreshToken, enableTracking: true, ct)
+            ?? throw new InvalidTokenException("Refresh token not found.");
+
+        if (!existing.IsActive)
+        {
+            // توکن revoke‌شده دوباره مصرف شده → حمله احتمالی
+            await RevokeUserFamilyAsync(existing.UserId, ct);
+            throw new TokenReuseException("Revoked token reuse detected. All sessions terminated.");
+        }
+
+        // revoke قدیمی
+        existing.RevokedAt = DateTime.UtcNow;
+
+        // توکن جدید
+        var newToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            Token = GenerateSecureToken(),
+            UserId = existing.UserId,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.Add(_options.RefreshTokenLifetime),
+            ReplacedByTokenId = null
+        };
+
+        existing.ReplacedByTokenId = newToken.Id;
+
+        await _refreshTokenRepo.AddAsync(newToken, ct);
+        await _uow.CommitAsync(ct);
+
+        // access token برای JTI در blacklist
+        var accessToken = _jwtService.Generate(existing.UserId);
+        return new TokenPair(accessToken, newToken.Token);
+    }
+
+    private async Task RevokeUserFamilyAsync(Guid userId, CancellationToken ct)
+    {
+        var tokens = await _refreshTokenRepo.GetActiveByUserAsync(userId, ct);
+        foreach (var t in tokens)
+            t.RevokedAt = DateTime.UtcNow;
+        await _uow.CommitAsync(ct);
+    }
+
+    
 }
