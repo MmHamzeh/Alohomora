@@ -24,6 +24,7 @@ public class DatabaseContext : DbContext
     internal DbSet<UserRole> UserRoles { get; set; }
     internal DbSet<Role> Roles { get; set; }
     internal DbSet<UserStatus> UserStatuses { get; set; }
+    internal DbSet<RevokedToken> RevokedTokens { get; set; }
 
     #endregion
 

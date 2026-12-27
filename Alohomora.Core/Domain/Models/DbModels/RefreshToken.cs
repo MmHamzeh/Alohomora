@@ -14,7 +14,9 @@ public class RefreshToken : IDbTable<long>
     public bool IsRevoked { get; set; }
     public bool RememberMe { get; set; }
     public Guid AccessTokenId { get; set; }
+    public Guid? ReplacedByTokenId { get; set; } // زنجیره rotation
 
+    
     #region Relations
 
     public User User { get; set; }

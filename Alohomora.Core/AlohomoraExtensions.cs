@@ -25,9 +25,9 @@ public static class AlohomoraExtensions
         services.AddSingleton<ITextSanitizerService, TextSanitizerService>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ApplicationTimeProvider>();
-        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddSingleton<ILookupNormalizer, UpperInvariantLookupNormalizer>();
-
+        services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddSingleton<IPasswordService, PasswordService>();
 
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
 

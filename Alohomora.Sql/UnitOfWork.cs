@@ -40,6 +40,10 @@ internal class UnitOfWork : IUnitOfWork, IDisposable
     public IUserRoleRepository UserRoleRepository =>
         _userRoleRepository ??= _serviceProvider.GetRequiredService<IUserRoleRepository>();
 
+    private IRevokedTokenRepository? _revokedTokenRepository = null;
+    public IRevokedTokenRepository RevokedTokenRepository =>
+        _revokedTokenRepository ??= _serviceProvider.GetRequiredService<IRevokedTokenRepository>();
+
 
 
 

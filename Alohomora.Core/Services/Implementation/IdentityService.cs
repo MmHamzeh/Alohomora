@@ -30,10 +30,10 @@ internal class IdentityService : IIdentityService
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IAuthOtpRepository _authOtpRepository;
     private readonly IUserRepository _userRepository;
-    private readonly IPasswordHasher<User> _passwordHasher;
     private readonly ApplicationTimeProvider _timeProvider;
+    private readonly IPasswordService _passwordService;
 
-    internal IdentityService(ITokenService tokenService, IHttpContextAccessor httpContextAccessor, IUnitOfWork unitOfWork, ISmsService messageService, IEmailService emailService, IEasyCachingProviderFactory easyCachingProviderFactory, TokenHelper tokenHelper, IPasswordHasher<User> passwordHasher, ApplicationTimeProvider timeProvider, ILookupNormalizer normalizer)
+    internal IdentityService(ITokenService tokenService, IHttpContextAccessor httpContextAccessor, IUnitOfWork unitOfWork, ISmsService messageService, IEmailService emailService, IEasyCachingProviderFactory easyCachingProviderFactory, TokenHelper tokenHelper, IPasswordService passwordService, ApplicationTimeProvider timeProvider, ILookupNormalizer normalizer)
     {
         _tokenService = tokenService;
         _httpContextAccessor = httpContextAccessor;
@@ -41,7 +41,6 @@ internal class IdentityService : IIdentityService
         _messageService = messageService;
         _emailService = emailService;
         _tokenHelper = tokenHelper;
-        _passwordHasher = passwordHasher;
         _timeProvider = timeProvider;
         _normalizer = normalizer;
 
@@ -50,6 +49,7 @@ internal class IdentityService : IIdentityService
         _refreshTokenRepository = unitOfWork.RefreshTokenRepository;
         _authOtpRepository = unitOfWork.AuthOtpRepository;
         _userRepository = unitOfWork.UserRepository;
+        _passwordService = passwordService;
     }
 
     #endregion
@@ -276,19 +276,21 @@ internal class IdentityService : IIdentityService
             await _unitOfWork.SaveChanges(CancellationToken.None);
             return new SingleResponse<LoginVm>(errorMessage);
         }
+        
+        var isPasswordCorrect = _passwordService.Verify(dto.Password, user.PasswordHash!);
 
-        var passwordVerificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash!, dto.Password!);
-
-        if (passwordVerificationResult == PasswordVerificationResult.Failed)
+        if (!isPasswordCorrect)
         {
             var errorMessage = await FailedPasswordLoginAttempt(user);
             await _unitOfWork.SaveChanges(CancellationToken.None);
             return new SingleResponse<LoginVm>(errorMessage);
         }
 
-        if (passwordVerificationResult == PasswordVerificationResult.SuccessRehashNeeded)
+        var isNeedsRehash = _passwordService.NeedsRehash(dto.Password, user.PasswordHash!);
+
+        if (isNeedsRehash)
         {
-            user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password!);
+            user.PasswordHash = _passwordService.Hash(dto.Password!);
             await _unitOfWork.SaveChanges(CancellationToken.None);
         }
 
@@ -582,7 +584,7 @@ internal class IdentityService : IIdentityService
 
         if (!(string.IsNullOrWhiteSpace(dto.Password)))
         {
-            user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
+            user.PasswordHash = _passwordService.Hash(dto.Password);
             await _unitOfWork.SaveChanges(CancellationToken.None);
         }
 
@@ -723,7 +725,7 @@ internal class IdentityService : IIdentityService
         otp.IsUsed = true;
 
         // Update password
-        user.PasswordHash = _passwordHasher.HashPassword(user, dto.NewPassword);
+        user.PasswordHash = _passwordService.Hash(dto.NewPassword);
         user.CanUsePassword = true;
         user.AccessFailedCount = 0;
         user.LockoutEnabled = false;
