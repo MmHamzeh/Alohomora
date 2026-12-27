@@ -11,6 +11,32 @@ public static class PhoneNumberHelper
         //0938 611 4201
         //(0938) 611 4201
         input = input
+
+
+            //persian digits
+            .Replace("٠", "0")
+            .Replace("١", "1")
+            .Replace("٢", "2")
+            .Replace("٣", "3")
+            .Replace("۴", "4")
+            .Replace("۵", "5")
+            .Replace("۶", "6")
+            .Replace("٧", "7")
+            .Replace("٨", "8")
+            .Replace("٩", "9")
+
+            //arabic digits
+            .Replace("٠", "0")
+            .Replace("١", "1")
+            .Replace("٢", "2")
+            .Replace("٣", "3")
+            .Replace("٤", "4")
+            .Replace("٥", "5")
+            .Replace("٦", "6")
+            .Replace("٧", "7")
+            .Replace("٨", "8")
+            .Replace("٩", "9")
+
             .Replace(" ", "")
             .Replace("(", "")
             .Replace(")", "")
