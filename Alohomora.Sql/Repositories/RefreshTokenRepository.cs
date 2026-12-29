@@ -15,14 +15,38 @@ internal class RefreshTokenRepository : IRefreshTokenRepository
 
     #endregion
 
-    public Task<RefreshToken?> GetActiveByUserPublicId(Guid userPublicId, bool enableTracking, CancellationToken ct)
+    public async Task<List<RefreshToken>> GetActiveByUserPublicId(Guid userPublicId, bool enableTracking,
+        CancellationToken ct)
     {
         var refreshTokens = enableTracking
             ? _dbContext.RefreshTokens
             : _dbContext.RefreshTokens.AsNoTracking();
 
-        return refreshTokens.FirstOrDefaultAsync(e =>
-            e.User.PublicId == userPublicId && e.IsRevoked == false && e.Expires > DateTime.Now, ct);
+        return await refreshTokens.Where(e =>
+            e.User.PublicId == userPublicId && e.IsRevoked == false && e.Expires > DateTime.Now)
+            .ToListAsync(ct);
+    }
+
+    public async Task<List<RefreshToken>> GetActiveByUserId(long userId, bool enableTracking, CancellationToken ct)
+    {
+        var refreshTokens = enableTracking
+            ? _dbContext.RefreshTokens
+            : _dbContext.RefreshTokens.AsNoTracking();
+
+        return await refreshTokens.Where(e =>
+            e.UserId == userId && e.IsRevoked == false && e.Expires > DateTime.Now)
+            .ToListAsync(ct);
+    }
+
+    public async Task<RefreshToken?> FindByValueAsync(string rawRefreshToken, bool enableTracking, CancellationToken ct)
+    {
+        var refreshTokens = enableTracking
+            ? _dbContext.RefreshTokens
+            : _dbContext.RefreshTokens.AsNoTracking();
+
+        refreshTokens = refreshTokens.Include(e => e.User);
+
+        return await refreshTokens.FirstOrDefaultAsync(e => e.Token == rawRefreshToken, ct);
     }
 
     public async Task RevokeByAccessTokenId(Guid accessTokenId)

@@ -1,4 +1,5 @@
 ﻿using Alohomora.Core.Common.Configs;
+using Alohomora.Core.Common.Providers;
 using Alohomora.Core.Domain.Models.DbModels;
 
 namespace Alohomora.Core.Services.Implementation;
@@ -122,12 +123,12 @@ public class TokenHelper : IDisposable
         return _tokenHandler.WriteToken(token);
     }
 
-    internal static RefreshToken CreateRefreshToken(long userId, Guid accessTokenId, TimeProvider timeProvider, bool rememberMe = false)
+    internal RefreshToken CreateRefreshToken(long userId, Guid accessTokenId, ApplicationTimeProvider timeProvider, bool rememberMe = false)
     {
         return new RefreshToken
         {
             Token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
-            Expires = timeProvider.GetUtcNow().DateTime.AddDays(rememberMe ? 30 : 1),
+            Expires = timeProvider.GetDateTime().AddDays(rememberMe ? 30 : 1),
             UserId = userId,
             IsRevoked = false,
             RememberMe = rememberMe,
@@ -213,7 +214,7 @@ public class TokenHelper : IDisposable
         return principal;
     }
 
-    public static Guid? GetAccessTokenId(JwtSecurityToken jwtToken)
+    public Guid? GetAccessTokenId(JwtSecurityToken jwtToken)
     {
         var jti = jwtToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Jti)?.Value ?? string.Empty;
         if (Guid.TryParse(jti, out var accessTokenId) is false)
@@ -227,13 +228,6 @@ public class TokenHelper : IDisposable
         return GetAccessTokenId(jwtToken);
     }
 
-    public static Guid? GetPublicUserId(JwtSecurityToken jwtToken)
-    {
-        var userId = jwtToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub)?.Value ?? string.Empty;
-        if (Guid.TryParse(userId, out var publicUserId) is false)
-            throw new SecurityTokenException("Invalid access token");
-        return publicUserId;
-    }
 
     public Guid? GetPublicUserId(string accessToken)
     {
@@ -241,10 +235,6 @@ public class TokenHelper : IDisposable
         return GetPublicUserId(jwtToken);
     }
 
-    public static List<string> GetRoles(JwtSecurityToken token)
-    {
-        return token.Claims.Where(c => c.Type == ClaimTypes.Role).Select(e => e.Value).ToList();
-    }
 
     public List<string> GetRoles(string accessToken)
     {
@@ -253,6 +243,20 @@ public class TokenHelper : IDisposable
     }
 
     #region private methods
+
+    private static Guid? GetPublicUserId(JwtSecurityToken jwtToken)
+    {
+        var userId = jwtToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub)?.Value ?? string.Empty;
+        if (Guid.TryParse(userId, out var publicUserId) is false)
+            throw new SecurityTokenException("Invalid access token");
+        return publicUserId;
+    }
+
+    private static List<string> GetRoles(JwtSecurityToken token)
+    {
+        return token.Claims.Where(c => c.Type == ClaimTypes.Role).Select(e => e.Value).ToList();
+    }
+
 
     private SecurityTokenDescriptor GetAccessTokenDescriptor(Guid userPublicId, IList<string> roles)
     {

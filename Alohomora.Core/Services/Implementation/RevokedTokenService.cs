@@ -1,4 +1,8 @@
 using System;
+using Alohomora.Core.DataAccess.Contract;
+using Alohomora.Core.DataAccess.Contract.Repositories;
+using Alohomora.Core.Domain.Models.DbModels;
+using Alohomora.Core.Services.Contact;
 
 namespace Alohomora.Core.Services.Implementation;
 
@@ -22,13 +26,13 @@ public class RevokedTokenService : IRevokedTokenService
 
     public async Task RevokeAsync(string jti, TimeSpan remaining, CancellationToken ct = default)
     {
-        _revokedTokenRepository.Add(new RevokedToken
+        await _revokedTokenRepository.Insert(new RevokedToken
         {
-            Id = Guid.NewGuid(),
+            PublicId = Guid.CreateVersion7(),
             Jti = jti,
             ExpiresAt = DateTime.UtcNow.Add(remaining)
         });
-        await _unitOfWork.SaveChangesAsync(ct);
+        await _unitOfWork.SaveChanges(ct);
     }
 
     public Task<bool> IsRevokedAsync(string jti, CancellationToken ct = default) 

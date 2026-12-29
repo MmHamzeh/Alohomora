@@ -1,4 +1,6 @@
 using Alohomora.Core.Domain.Models.DbModels;
+using Alohomora.Core.Options;
+using Alohomora.Core.Services.Contact;
 using Microsoft.AspNetCore.Identity;
 
 namespace Alohomora.Core.Services.Implementation;
@@ -10,7 +12,7 @@ public class PasswordService: IPasswordService
     public PasswordService(IOptions<AlohomoraOptions> options)
     {
         _hasher = new PasswordHasher<User>(
-            Options.Create(options.Value.PasswordHasher));
+            Microsoft.Extensions.Options.Options.Create(options.Value.PasswordHasher));
     }
 
     public string Hash(string plainPassword)

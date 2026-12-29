@@ -50,4 +50,26 @@ internal class RoleRepository : IRoleRepository
     {
         return await _dbContext.Roles.AnyAsync(e => e.Name == dtoRoleName, ct);
     }
+
+
+
+    public async Task<List<Role>> GetByUserIdId(long userId, bool enableTracking, CancellationToken ct)
+    {
+        var query = enableTracking
+            ? _dbContext.Roles
+            : _dbContext.Roles.AsNoTracking();
+
+        return await query.Where(e => e.UserRoles.Any(ee => ee.UserId == userId)).ToListAsync(cancellationToken: ct);
+
+    }
+
+    public async Task<List<Role>> GetByUserIdId(Guid userId, bool enableTracking, CancellationToken ct)
+    {
+        var query = enableTracking
+            ? _dbContext.Roles
+            : _dbContext.Roles.AsNoTracking();
+
+        return await query.Where(e => e.UserRoles.Any(ee => ee.User.PublicId == userId)).ToListAsync(cancellationToken: ct);
+    }
+
 }

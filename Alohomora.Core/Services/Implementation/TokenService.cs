@@ -1,4 +1,6 @@
-﻿using Alohomora.Core.DataAccess.Contract;
+﻿using Alohomora.Core.Common.Exceptions;
+using Alohomora.Core.Common.Providers;
+using Alohomora.Core.DataAccess.Contract;
 using Alohomora.Core.DataAccess.Contract.Repositories;
 using Alohomora.Core.Domain.Models.DbModels;
 using Alohomora.Core.Domain.Models.DtoModels;
@@ -16,9 +18,9 @@ public class TokenService : ITokenService
     private readonly IRoleRepository _roleRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IUserRepository _userRepository;
-    private readonly TimeProvider _timeProvider;
+    private readonly ApplicationTimeProvider _timeProvider;
 
-    internal TokenService(TokenHelper tokenHelper, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+    internal TokenService(TokenHelper tokenHelper, IUnitOfWork unitOfWork, ApplicationTimeProvider timeProvider)
     {
         _tokenHelper = tokenHelper;
         _unitOfWork = unitOfWork;
@@ -36,9 +38,9 @@ public class TokenService : ITokenService
         var roles = await _roleRepository.GetUserRolesName(user.Id);
         var accessTokenJwt = _tokenHelper.CreateAccessToken(user.PublicId, roles);
 
-        var accessTokenId = TokenHelper.GetAccessTokenId(accessTokenJwt);
+        var accessTokenId = _tokenHelper.GetAccessTokenId(accessTokenJwt);
 
-        var refreshToken = TokenHelper.CreateRefreshToken(user.Id, accessTokenId.Value, _timeProvider, rememberMe);
+        var refreshToken = _tokenHelper.CreateRefreshToken(user.Id, accessTokenId.Value, _timeProvider, rememberMe);
 
         await _refreshTokenRepository.AddAsync(refreshToken);
         _ = await _unitOfWork.SaveChanges();
@@ -58,12 +60,12 @@ public class TokenService : ITokenService
         // اعتبارسنجی توکن بازنشانی
         var oldRefreshToken = await _refreshTokenRepository.GetByTokenAccessTokenId(refreshToken, accessTokenId.Value, enableTracking: true);
 
-        if (oldRefreshToken == null || oldRefreshToken.IsRevoked || oldRefreshToken.Expires < _timeProvider.GetUtcNow())
+        if (oldRefreshToken == null || oldRefreshToken.IsRevoked || oldRefreshToken.Expires < _timeProvider.GetDateTime())
             throw new SecurityTokenException("Invalid refresh token");
 
         // علامت‌گذاری به عنوان Revoked
         oldRefreshToken.IsRevoked = true;
-        await _unitOfWork.SaveChanges();
+        await _unitOfWork.SaveChanges(ct);
 
         var user = await _userRepository.GetByIdAsync(oldRefreshToken.UserId, enableTracking: false, ct);
 
@@ -78,7 +80,7 @@ public class TokenService : ITokenService
         var existing = await _refreshTokenRepository.FindByValueAsync(rawRefreshToken, enableTracking: true, ct)
             ?? throw new InvalidTokenException("Refresh token not found.");
 
-        if (!existing.IsActive)
+        if (existing.Expires > _timeProvider.GetDateTime() &&  !existing.IsRevoked)
         {
             // توکن revoke‌شده دوباره مصرف شده → حمله احتمالی
             await RevokeUserFamilyAsync(existing.UserId, ct);
@@ -89,33 +91,34 @@ public class TokenService : ITokenService
         existing.RevokedAt = DateTime.UtcNow;
 
         // توکن جدید
-        var newToken = new RefreshToken
-        {
-            Id = Guid.NewGuid(),
-            Token = GenerateSecureToken(),
-            UserId = existing.UserId,
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.Add(_options.RefreshTokenLifetime),
-            ReplacedByTokenId = null
-        };
+        var newRefreshToken = _tokenHelper.
+            CreateRefreshToken(existing.UserId, existing.AccessTokenId, _timeProvider, existing.RememberMe);
 
-        existing.ReplacedByTokenId = newToken.Id;
+        existing.ReplacedByTokenPublicId = newRefreshToken.PublicId;
 
-        await _refreshTokenRepo.AddAsync(newToken, ct);
-        await _uow.CommitAsync(ct);
+        await _refreshTokenRepository.AddAsync(newRefreshToken);
+        await _unitOfWork.SaveChanges(ct);
+
+        var roles = await _roleRepository.GetUserRolesName(existing.UserId);
 
         // access token برای JTI در blacklist
-        var accessToken = _jwtService.Generate(existing.UserId);
-        return new TokenPair(accessToken, newToken.Token);
+        var accessToken = _tokenHelper.CreateAccessToken(existing.User.PublicId, roles);
+        return new TokenPair(accessToken, newRefreshToken);
     }
 
-    private async Task RevokeUserFamilyAsync(Guid userId, CancellationToken ct)
+    private async Task RevokeUserFamilyAsync(long userId, CancellationToken ct)
     {
-        var tokens = await _refreshTokenRepo.GetActiveByUserAsync(userId, ct);
-        foreach (var t in tokens)
-            t.RevokedAt = DateTime.UtcNow;
-        await _uow.CommitAsync(ct);
+        var tokens = await _refreshTokenRepository.GetActiveByUserId(userId, enableTracking: true, ct);
+        foreach (var token in tokens)
+            token.RevokedAt = DateTime.UtcNow;
+        await _unitOfWork.SaveChanges(ct);
     }
 
     
+}
+
+public class TokenPair(JwtSecurityToken accessToken, RefreshToken refreshToken)
+{
+    public JwtSecurityToken AccessToken { get; private set; } = accessToken;
+    public RefreshToken RefreshToken { get; private set; } = refreshToken;
 }

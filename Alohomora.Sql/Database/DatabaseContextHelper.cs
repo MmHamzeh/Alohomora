@@ -434,7 +434,7 @@ internal abstract class DatabaseContextHelper
 
         #region Index
 
-        modelBuilder.Entity<RevokedToken>().HasIndex(e => e.Guid).IsUnique();
+        modelBuilder.Entity<RevokedToken>().HasIndex(e => e.PublicId).IsUnique();
         modelBuilder.Entity<RevokedToken>().HasIndex(e => e.Jti).IsUnique();
         modelBuilder.Entity<RevokedToken>().HasIndex(e => e.ExpiresAt);
 

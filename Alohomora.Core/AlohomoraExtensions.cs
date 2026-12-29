@@ -1,6 +1,7 @@
 using Alohomora.Core.Common.Configs;
 using Alohomora.Core.Common.Providers;
 using Alohomora.Core.Domain.Models.DbModels;
+using Alohomora.Core.Services.Contact;
 using Alohomora.Core.Services.Contact.AuthServices;
 using Alohomora.Core.Services.Contact.ExternalServices;
 using Alohomora.Core.Services.Implementation;

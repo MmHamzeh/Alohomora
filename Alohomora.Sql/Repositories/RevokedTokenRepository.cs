@@ -19,9 +19,9 @@ internal class RevokedTokenRepository : IRevokedTokenRepository
         return entity;
     }
 
-    public async bool IsRevokedAsync(string jti, CancellationToken ct = default)
+    public async Task<bool> IsRevokedAsync(string jti, CancellationToken ct = default)
     {
-        return _dbContext.RevokedTokens
+        return await _dbContext.RevokedTokens
            .AnyAsync(r => r.Jti == jti && r.ExpiresAt > DateTime.UtcNow, ct);
     }
 
